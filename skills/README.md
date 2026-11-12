@@ -2,13 +2,22 @@
 
 This directory holds **agent skills** for the BLOX CLI: reusable instructions that tell AI assistants how to **invoke and explain** `blox` commands correctly.
 
-Use `blox-commands/` for a **single bundled skill** that covers all BLOX commands in one installable folder.
+## Available skills
 
-Command-specific folders (`blox-add/`, `blox-update/`, etc.) are also kept for granular usage.
+- `blox-commands/` — a **single bundled skill** covering the full BLOX command surface (`init`, `add`, `remove`, `update`, `conf`, `upgrade`, `migrate`, `detach`, `contribute`, `skills`, `doctor`), plus the registry-first workflow that discovers addable blocks before `blox add`.
+- `blox-wizard/` — guides implementation of interactive wizards for BLOX templates and blocks using `@naseej/blox/sdk`.
 
 ## Install
 
-Install skills from this repository with:
+With the BLOX CLI installed, run inside your project:
+
+```bash
+blox skills add
+```
+
+This installs skills from the internal BLOX skills repository (the CLI injects the repo URL automatically).
+
+Alternatively, install skills directly from this repository with:
 
 ```bash
 npx skills add <repo-url>

@@ -53,6 +53,9 @@
         },
         "blocks": {
           "$ref": "#/definitions/__schema9"
+        },
+        "apps": {
+          "$ref": "#/definitions/__schema18"
         }
       },
       "additionalProperties": false,
@@ -77,14 +80,12 @@
       "description": "Repository URL or local source path used to fetch this template definition and files."
     },
     "__schema9": {
-      "type": "object",
-      "propertyNames": {
-        "$ref": "#/definitions/__schema10"
-      },
-      "additionalProperties": {
-        "$ref": "#/definitions/__schema11"
-      },
-      "description": "Optional nested block catalog that can be added from this template namespace."
+      "description": "Optional nested block catalog that can be added from this template namespace.",
+      "allOf": [
+        {
+          "$ref": "#/definitions/__schema17"
+        }
+      ]
     },
     "__schema10": {
       "type": "string"
@@ -129,6 +130,81 @@
     "__schema16": {
       "type": "string",
       "description": "Optional relative destination path where this block should be materialized in the target project."
+    },
+    "__schema17": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/definitions/__schema10"
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/__schema11"
+      },
+      "description": "Dictionary keyed by block name, each value describing how that block is sourced and installed."
+    },
+    "__schema18": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/definitions/__schema19"
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/__schema20"
+      },
+      "description": "Optional nested application catalog vendored under apps/ in this template."
+    },
+    "__schema19": {
+      "type": "string"
+    },
+    "__schema20": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "$ref": "#/definitions/__schema21"
+        },
+        "tags": {
+          "$ref": "#/definitions/__schema22"
+        },
+        "source": {
+          "$ref": "#/definitions/__schema24"
+        },
+        "destination": {
+          "$ref": "#/definitions/__schema25"
+        },
+        "blocks": {
+          "$ref": "#/definitions/__schema26"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Registry metadata describing a single application entry."
+    },
+    "__schema21": {
+      "type": "string",
+      "description": "Optional summary shown to users when listing or selecting this application."
+    },
+    "__schema22": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/__schema23"
+      },
+      "description": "Optional categorization labels used for search, filtering, or grouping."
+    },
+    "__schema23": {
+      "type": "string"
+    },
+    "__schema24": {
+      "type": "string",
+      "description": "Repository URL or local source path used to fetch this application definition and files."
+    },
+    "__schema25": {
+      "type": "string",
+      "description": "Optional directory name under apps/ where this application should be materialized. Defaults to the app key."
+    },
+    "__schema26": {
+      "description": "Optional nested block catalog scoped to this application.",
+      "allOf": [
+        {
+          "$ref": "#/definitions/__schema17"
+        }
+      ]
     }
   },
   "title": "Blox Registry Definition",

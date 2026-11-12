@@ -3,7 +3,8 @@ name: blox-cli
 description: >-
     BLOX CLI and registry-first feature triage: any add/build/install/integration request
     must list addable blocks from get-blocks-context before blox add or custom code.
-    Full CLI reference (init, add, update, conf, migrate, detach, contribute, upgrade).
+    Full CLI reference (init, add, remove, update, conf, migrate, detach, contribute,
+    upgrade, skills, doctor).
 ---
 
 # Feature request gate (read this first)
@@ -92,7 +93,7 @@ Before running any installation command:
 
 ## When to use
 
-- The user asks how to run, fix, or understand any BLOX CLI command (`init`, `add`, `update`, `contribute`, `conf`, `upgrade`, `migrate`, `detach`).
+- The user asks how to run, fix, or understand any BLOX CLI command (`init`, `add`, `remove`, `update`, `contribute`, `conf`, `upgrade`, `migrate`, `detach`, `skills`, `doctor`).
 - The user wants a new capability inside an existing BLOX app—apply the [Feature request gate](#feature-request-gate-read-this-first) and **registry-first block discovery** before suggesting or running `blox add`.
 - You want one installable skill folder that bundles all command guidance.
 
@@ -111,6 +112,45 @@ blox --help
 | `-d, --debug`   | Debug mode (affects rollback / error handling in some commands). |
 | `-m, --minimal` | Minimal mode (less spinner noise for interactive flows).         |
 
+## Non-interactive commands and JSON
+
+For automation, use `--non-interactive` to prevent prompts and supply all required inputs. A non-TTY stdin (such as CI or a piped command) also activates non-interactive behavior, so explicit flags make agent commands deterministic.
+
+All commands except `blox skills` support the shared `--non-interactive` and `--json` flags. `--json` only selects the output format and does not imply non-interactive execution; on a TTY it still prompts normally, while non-TTY stdin stays non-interactive automatically. It writes a `{ "success": true, "data": ... }` or `{ "success": false, "error": ... }` envelope to stdout. Progress and diagnostics go to stderr. Parse stdout as JSON and check the process exit code; do not infer success from the presence of a JSON response alone. For fully unattended automation, combine `--non-interactive --json`.
+
+Successful `update` result shape:
+
+```json
+{
+  "success": true,
+  "data": {
+    "updated": true,
+    "stoppedEarly": false,
+    "failedBlocks": []
+  }
+}
+```
+
+Successful `contribute` result shape:
+
+```json
+{
+  "success": true,
+  "data": {
+    "results": [
+      {
+        "target": { "type": "base", "name": "Base-A" },
+        "success": true,
+        "branch": "build/migrate-template-to-pnpm",
+        "prUrl": "https://example.com/owner/repo/pull/123"
+      }
+    ]
+  }
+}
+```
+
+Contribution results may instead contain `skipped` or `error`; fields such as `branch` and `prUrl` are result-dependent. Errors emitted through JSON include an error code and message, with optional details (missing required flags are in `error.details.missingFlags`). Replace example hashes and targets below with values from the current app workspace. See the README's [Non-interactive Use and JSON Output](../../../readme.md#non-interactive-use-and-json-output) section for the envelope and exit codes.
+
 ## Command quick map
 
 | Command           | Alias     |
@@ -124,6 +164,8 @@ blox --help
 | `blox upgrade`    | —         |
 | `blox migrate`    | —         |
 | `blox detach`     | —         |
+| `blox skills`     | —         |
+| `blox doctor`     | —         |
 
 ## `blox init`
 
@@ -133,6 +175,9 @@ blox --help
 - **Examples:**
   - `blox init`
   - `blox init -n my-app -t my-template --branch main`
+  - `blox init --non-interactive --name my-app --template my-template`
+  - `blox init --non-interactive --name my-app --template my-template --json`
+- **Automation:** `--name` and `--template` are required in non-interactive mode. Non-interactive runs select the latest available version automatically.
 - **Notes:** ensure registries are configured first (`blox conf`).
 
 ## `blox add`
@@ -158,36 +203,54 @@ Do **not** guess block names or run `blox add <block>` from user wording alone. 
   - `blox add`
   - `blox add my-block --dest custom-folder`
   - `blox add button card`
+- **Automation:** supply block names and use `--non-interactive --json` to avoid prompts and receive a JSON result, for example `blox add --non-interactive --json my-block`. Add `--replace` or `--rewrite-deps` when explicitly authorizing those changes.
+- **Notes:** aborts with a warning if the app repo has uncommitted changes; without block arguments it opens an interactive multiselect of registry blocks.
   
 ## `blox remove`
 
 - **When:** remove one or more installed blocks from a BLOX app.
-- **Command:** `blox remove [blocks...]` / `blox rm [blocks...]`
+- **Command:** `blox remove [blocks...]` / `blox rm [blocks...]` (each name can be a registry key or an installed folder name under `blocks/`)
 - **Options:** `-f, --force` (single global flag applied to all selected blocks)
 - **Examples:**
   - `blox remove`
   - `blox remove my-block`
   - `blox remove button card --force`
+- **Automation:** supply block names and use `blox remove --non-interactive --json my-block` to avoid prompts and receive a JSON result.
+- **Notes:** requires a clean git tree. By default it refuses to remove a block that another installed block depends on; `--force` skips that dependency guard and can leave dependent blocks broken. Without arguments it offers an interactive multiselect of installed blocks.
 
 ## `blox update`
 
 - **When:** refresh app, bases, and/or blocks from registries.
 - **Command:** `blox update` / `blox u`
-- **Options:** `-s, --scope`, `-b, --block`, `--ignore`, `--hard`
+- **Options:**
+  - `-s, --scope <scope>`: `app`, `bases`, `block`, or `all` (default `all`)
+  - `-b, --block <names...>`: blocks to update; valid only with `--scope block`
+  - `--ignore <list...>`: files to skip, scoped as `repo:file-pattern`
+  - `--hard`: overwrite local changes instead of merging
 - **Examples:**
   - `blox update`
   - `blox update --scope block --block my-block`
-- **Notes:** requires clean git tree; may need manual conflict resolution.
+  - `blox update --scope app --hard`
+  - `blox update --ignore my-template:package.json`
+  - `blox update --non-interactive --allow-breaking`
+  - `blox update --non-interactive --scope block --block my-block --json`
+- **Automation:** `--non-interactive` prevents prompts; `--json` emits a structured result. On a TTY, `--json` alone can still prompt, so combine both for unattended runs. Updates containing breaking changes require `--allow-breaking` in non-interactive mode. A missing block is skipped in non-interactive mode; interactive mode asks whether to continue.
+- **Notes:** requires a clean git tree and may need manual conflict resolution.
 
 ## `blox contribute`
 
 - **When:** contribute changes back to template/base/block repos.
 - **Command:** `blox contribute` / `blox cb`
-- **Options:** `--existing`, `--title`, `--description`, `--commits`, `--force`, `--type`, `--name`
+- **Options:** `--existing`, `--title`, `--description`, `--commits`, `--targets`, `--type`, `--name`, `--commit-type`, `--breaking`, `--breaking-summary`, `--breaking-migration`, `--branch`, `--force`
 - **Examples:**
   - `blox contribute`
   - `blox contribute --type block --name my-block --title "Fix layout"`
-- **Notes:** `--type` values are `template`, `base`, `block`.
+  - `blox contribute --non-interactive --commits abc123,def456 --targets template/ui-app --commit-type build --title "migrate template"`
+  - `blox contribute --non-interactive --commits "abc123 def456" --targets base/Base-A --commit-type build --title "migrate base"`
+  - `blox contribute --non-interactive --json --commits abc123 --targets block/auth --commit-type feat --title "drop legacy auth" --breaking --breaking-summary "Removed legacy auth API" --breaking-migration "Migrate callers to the new auth API"`
+  - `blox contribute --non-interactive --json --existing --commits abc123 --targets template/ui-app --title "Follow-up changes" --branch fix/update-template`
+- **Automation:** provide `--commits`, a target (`--targets` or both `--type` and `--name`), and `--title`. New contributions also need `--commit-type`; `--existing` needs `--branch` instead. `--breaking` requires both breaking metadata flags. Missing flags are reported together before contribution work starts.
+- **Notes:** `--type` values are `template`, `base`, and `block`. `--targets` accepts comma-separated `type/name` entries. `--commits` accepts comma- or whitespace-separated hashes, which must be in the current app repo `HEAD` history. The app repo must have a clean working tree. A selected target can succeed as a no-op when no selected commit changes files for that target; inspect each result's `skipped` field as well as `success`. Any failed target produces a non-zero exit code.
 
 ## `blox conf`
 
@@ -197,17 +260,19 @@ Do **not** guess block names or run `blox add <block>` from user wording alone. 
 - **Examples:**
   - `blox conf -r https://example.com/registry.git`
   - `blox conf --registries https://a.com/r.git https://b.com/r.git`
-- **Notes:** updates local BLOX config used by commands that sync registries.
+- **Automation:** supply registry URLs and add `--non-interactive --json`, for example `blox conf --non-interactive --json --registries https://example.com/registry.git`.
+- **Notes:** updates local BLOX config used by commands that sync registries. Entries can be remote git URLs or absolute paths to local registry directories.
 
 ## `blox upgrade`
 
 - **When:** upgrade CLI package itself.
 - **Command:** `blox upgrade`
-- **Options:** no command-specific options
+- **Options:** shared `--non-interactive` and `--json`
 - **Examples:**
-  - `blox upgrade`
+  - `blox upgrade --non-interactive`
+  - `blox upgrade --non-interactive --json`
   - `blox --version`
-- **Notes:** this upgrades the tool, not project files.
+- **Notes:** this upgrades the tool, not project files. With `--json`, success data is `{ "upgraded": true }`.
 
 ## `blox migrate`
 
@@ -215,19 +280,47 @@ Do **not** guess block names or run `blox add <block>` from user wording alone. 
 - **Command:** `blox migrate`
 - **Options:** no command-specific options
 - **Examples:**
-  - `blox migrate`
-  - `blox migrate --help`
-- **Notes:** run from project root with `.blox`.
+  - `blox migrate --non-interactive`
+  - `blox migrate --non-interactive --json`
+- **Notes:** run from project root with `.blox`. With `--json`, success data is `{ "migrated": true }`.
 
 ## `blox detach`
 
 - **When:** detach app toward a base template.
 - **Command:** `blox detach`
-- **Options:** `--basic`
+- **Options:** `--basic`, `--base <name>`, shared `--non-interactive` and `--json`
 - **Examples:**
   - `blox detach`
   - `blox detach --basic`
-- **Notes:** requires valid `.blox` with bases.
+  - `blox detach --non-interactive --base my-base --json`
+- **Notes:** requires valid `.blox` with bases; prompts to pick a base when several exist. In non-interactive mode, `--base` is required when multiple bases are configured. `--basic` skips registry sync and schema migration.
+
+## `blox skills`
+
+- **When:** install, update, or manage BLOX CLI skills (for example this skill) from the internal skills repository.
+- **Command:** `blox skills <args...>` — passes all arguments through to `npx skills`.
+- **Examples:**
+  - `blox skills add` — installs skills from the internal BLOX skills repo (the repo URL is injected automatically)
+  - `blox skills update`
+- **Notes:** all arguments are forwarded to `npx skills`, so any subcommand that CLI supports works. `blox skills add` always targets the internal skills repo; an explicit repo argument is replaced. On `add` and `update`, the CLI checks each skill's `cliCompatibility` against the installed CLI version and may ask you to run `blox upgrade` first.
+
+## `blox doctor`
+
+- **When:** diagnose a BLOX workspace — run from a directory containing `.blox`.
+- **Command:** `blox doctor`
+- **Options:** `--fix` (apply automatic repairs for findings that support them)
+- **Examples:**
+  - `blox doctor`
+  - `blox doctor --fix`
+  - `blox doctor --non-interactive --json`
+  - `blox doctor --non-interactive --fix --json`
+- **Checks:**
+  - `.blox` schema validation (fixable)
+  - Missing block dependency declarations (fixable)
+  - Circular block dependencies
+  - Unresolved block dependencies (declared deps that do not resolve to a local block)
+  - Dependency versions (installed deps vs declared ranges)
+- **Notes:** diagnostics are classified `invalid`, `outdated`, or `informational`. Exit codes: `0` clean, `1` unresolved invalid diagnostics or a failed repair, `2` a check could not complete reliably. The report tells you when `--fix` can apply repairs. JSON success data contains the report and its exit code.
 
 ## Notes
 

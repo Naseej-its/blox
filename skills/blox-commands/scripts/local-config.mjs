@@ -19,4 +19,27 @@ function getLocalConfig() {
     }
 }
 
-export { getLocalConfig, registriesDataPath };
+/**
+ * Same cache-dir naming the BLOX CLI uses in src/services/registry.ts.
+ * @param {string} registry
+ */
+const cacheDirNameForRegistry = (registry) => encodeURIComponent(registry).replace(/%/g, '_');
+
+/**
+ * Resolve each configured registry to the directory that holds its data,
+ * matching getConfiguredRegistryDirs in src/services/registry.ts:
+ * absolute paths are local registries used in place; anything else is a
+ * cloned cache dir under registriesDataPath.
+ */
+function getConfiguredRegistryDirs() {
+    const config = getLocalConfig();
+
+    return (config.registries || []).map((registry) => ({
+        registry,
+        dir: path.isAbsolute(registry)
+            ? registry
+            : path.join(registriesDataPath, cacheDirNameForRegistry(registry)),
+    }));
+}
+
+export { getLocalConfig, getConfiguredRegistryDirs, cacheDirNameForRegistry, registriesDataPath };

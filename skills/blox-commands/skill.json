@@ -1,6 +1,6 @@
 {
     "name": "blox-cli",
-    "description": "BLOX CLI plus registry-first feature triage: add capability, install block, integration, widget, or UI slice—always discover blocks via get-blocks-context before blox add or custom code. Full command reference (init, add, update, conf, migrate, detach, contribute, upgrade).",
+    "description": "BLOX CLI plus registry-first feature triage: add capability, install block, integration, widget, or UI slice—always discover blocks via get-blocks-context before blox add or custom code. Full command reference (init, add, remove, update, conf, migrate, detach, contribute, upgrade, skills, doctor).",
     "version": "1.0.0",
     "cliCompatibility": ">=1.0.0 <=2.0.0",
     "commands": [
@@ -17,7 +17,9 @@
         "registry",
         "block-discovery",
         "blox-add",
-        "registry-first"
+        "registry-first",
+        "doctor",
+        "skills"
     ],
     "agents": [
         "generic"

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { registriesDataPath } from './local-config.mjs';
+import { getConfiguredRegistryDirs, registriesDataPath } from './local-config.mjs';
 import { syncRegistries } from './sync-registries.mjs';
 
 /**
@@ -38,14 +38,17 @@ function mergeTemplates(target, source) {
 function loadAvailableTemplates(registriesPath) {
     const templates = {};
 
-    if (!fs.existsSync(registriesPath)) {
-        return templates;
-    }
+    // With an explicit path, scan its subdirectories. Otherwise resolve each
+    // configured registry the same way the BLOX CLI does, so local
+    // (absolute-path) registries work and stale cache dirs are ignored.
+    const registryDirs = registriesPath
+        ? fs.existsSync(registriesPath)
+            ? fs.readdirSync(registriesPath).map((entry) => path.join(registriesPath, entry))
+            : []
+        : getConfiguredRegistryDirs().map(({ dir }) => dir);
 
-    const registries = fs.readdirSync(registriesPath);
-
-    for (const registry of registries) {
-        const indexPath = path.join(registriesPath, registry, 'index.json');
+    for (const registryDir of registryDirs) {
+        const indexPath = path.join(registryDir, 'index.json');
 
         if (!fs.existsSync(indexPath)) continue;
 

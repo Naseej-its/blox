@@ -3,15 +3,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
 
-import { getLocalConfig, registriesDataPath } from './local-config.mjs';
+import {
+    cacheDirNameForRegistry,
+    getConfiguredRegistryDirs,
+    registriesDataPath,
+} from './local-config.mjs';
 
 const execFileAsync = promisify(execFile);
 
 let upToDate = false;
-
-function getRepoName(registry) {
-    return registry.split('/').pop() || '';
-}
 
 async function runGit(args, cwd) {
     try {
@@ -28,16 +28,13 @@ async function syncRegistries(branch) {
 
     fs.mkdirSync(registriesDataPath, { recursive: true });
 
-    const config = getLocalConfig();
-
     await Promise.all(
-        config.registries.map(async (registry) => {
-            const repoName = getRepoName(registry);
-            if (!repoName) {
-                throw new Error(`Invalid registry URL: ${registry}`);
+        getConfiguredRegistryDirs().map(async ({ registry, dir: repoDir }) => {
+            if (path.isAbsolute(registry)) {
+                return;
             }
 
-            const repoDir = path.join(registriesDataPath, repoName);
+            const repoName = cacheDirNameForRegistry(registry);
 
             if (!fs.existsSync(repoDir)) {
                 const cloneArgs = ['clone', '--depth', '1'];
