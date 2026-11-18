@@ -4,7 +4,7 @@ This directory holds **agent skills** for the BLOX CLI: reusable instructions th
 
 ## Available skills
 
-- `blox-commands/` — a **single bundled skill** covering the full BLOX command surface (`init`, `add`, `remove`, `update`, `conf`, `upgrade`, `migrate`, `detach`, `contribute`, `skills`, `doctor`), plus the registry-first workflow that discovers addable blocks before `blox add`.
+- `blox-commands/` — a **single bundled skill** covering the full BLOX command surface (`init`, `add`, `remove`, `update`, `conf`, `upgrade`, `migrate`, `detach`, `contribute`, `skills`, `doctor`), multi-application workspaces, and the registry-first workflow for block installs.
 - `blox-wizard/` — guides implementation of interactive wizards for BLOX templates and blocks using `@naseej/blox/sdk`.
 
 ## Install

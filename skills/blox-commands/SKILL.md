@@ -1,15 +1,16 @@
 ---
 name: blox-cli
 description: >-
-    BLOX CLI and registry-first feature triage: any add/build/install/integration request
-    must list addable blocks from get-blocks-context before blox add or custom code.
+    BLOX CLI and registry-first feature triage: feature implementation and block-install
+    requests must list addable blocks before blox add or custom code; declared application
+    installs use app/<name>.
     Full CLI reference (init, add, remove, update, conf, migrate, detach, contribute,
     upgrade, skills, doctor).
 ---
 
 # Feature request gate (read this first)
 
-For **BLOX apps** (projects with a `.blox` directory): this skill is the **mandatory pre-read** whenever the user asks for a **feature, capability, integration, module, screen, widget**, or to **add / build / implement / install / create** something new. Aligns with the user rule to **check skills before** implementing.
+For **BLOX apps** (projects with a `.blox` directory): this skill is the **mandatory pre-read** whenever the user asks for a **feature, capability, integration, module, screen, widget**, or to **add / build / implement / install / create** feature work. The registry scan below is for block installations and feature work; when the user asks to add an application, use `blox add app/<name>` as described in [Workspaces with applications](#workspaces-with-applications). This aligns with the user rule to **check skills before** implementing.
 
 ### When this gate applies
 
@@ -39,18 +40,20 @@ Do **not** start editing application or template source for the requested capabi
     - **Stdout** is a single JSON line. Parse it in the agent (or pipe to a JSON pretty-printer). Shape:
 
         - `templates`: string[] — template names known from synced registries.
-        - `blocks`: array of `{ name, description, category, source, template }` — **all** blocks available for the app’s template (including merged **bases**). Use `name`, `description`, and `category` for matching; `source` only for disambiguation.
+        - `blocks`: array of `{ name, description, category, source, template }` — **all** blocks available for the current project's template scope (including merged **bases**). Use `name`, `description`, and `category` for matching; `source` only for disambiguation. In a multi-application workspace, run the script from the target app's root; blocks are not shared across project scopes.
 
 3. **If there is no `.blox`** (script errors or wrong directory): stop and tell the user that registry discovery requires a BLOX app root. Do **not** invent block names. Optionally suggest configuring registries (`blox conf`) and running again from the correct directory.
 
-4. **Registry scan (required user-visible section):** Always show the user a **Registry scan** before `blox add` or custom code:
+4. **Registry scan (required user-visible section):** Show the user a **Registry scan** before adding a block or proposing custom code. This block scan is not required for `blox add app/<name>`; application references are documented in [Workspaces with applications](#workspaces-with-applications).
 
     - If the catalog is small enough: list **every** block as `name` — `category` — `description` (table or bullets).
     - If the catalog is large: show a **filtered shortlist** (candidates whose name/description/category match the user’s goal), then state **full catalog: N blocks** and that the agent filtered from the script output (user can ask for the full list or re-run the script locally).
 
+    In a multi-application workspace, scan the project scope the user wants to change (the workspace root for root-level work, or the target application's root for app-specific work), never a sibling application's scope.
+
     Then add **Best matches:** rank the top 1–3 blocks with a **one-line rationale** each vs the user’s wording.
 
-5. **Only after the scan:** If a block fits, use the [mandatory response template](#mandatory-response-template-before-blox-add-or-custom-code) and wait for confirmation before `blox add <name>`. If **no** block fits, say why and only then propose **custom / template-local** implementation.
+5. **Only after the scan:** If a block fits, use the [mandatory response template](#mandatory-response-template-before-blox-add-or-custom-code) and wait for confirmation before `blox add block/<name>`. If **no** block fits, say why and only then propose **custom / template-local** implementation.
 
 ### Mandatory response template (before `blox add` or custom code)
 
@@ -59,7 +62,7 @@ Fill this (or equivalent structure) in the chat **after** you have run `get-bloc
 - **User goal:** (one sentence)
 - **Blocks available (from registry):** (full list or filtered shortlist + total count)
 - **Best match:** (primary block + alternates, each with one-line rationale)
-- **Next step:** Ask whether to run `blox add <block-name>` or proceed with custom work.
+- **Next step:** Ask whether to run `blox add block/<block-name>` or proceed with custom work.
 
 ---
 
@@ -77,15 +80,17 @@ You are a **Registry-First** agent. When a user asks for a feature, **never** wr
 
 ---
 
-## 1. The `blox add` Strict Workflow (Mandatory)
+## 1. The `blox add` Block Workflow (Mandatory)
 
-Before running any installation command:
+Before adding a block or implementing feature work (not when adding a declared application):
 
 1. **Registry discovery:** Run `node <SKILL_DIR>/scripts/get-blocks-context.mjs` from the app root (or with app path). Parse the JSON line; `blocks` is the authoritative catalog. Do not rely on guessing or web search for block names.
 2. **Analysis:** Examine each candidate’s `description`, `category`, and `name` from that JSON.
 3. **Intent matching:** Select the most granular block that fulfills the requirement. Avoid overlapping blocks.
 4. **Proposal:** Present the **Registry scan** and best match(es); use the [mandatory response template](#mandatory-response-template-before-blox-add-or-custom-code).
-5. **Execution:** Only run `blox add <block-name>` after explicit user confirmation.
+5. **Execution:** Only run `blox add block/<block-name>` after explicit user confirmation.
+
+For application installation, use `blox add app/<name>` as described in [Workspaces with applications](#workspaces-with-applications); do not treat an application reference as a block.
 
 ---
 
@@ -122,12 +127,12 @@ Successful `update` result shape:
 
 ```json
 {
-  "success": true,
-  "data": {
-    "updated": true,
-    "stoppedEarly": false,
-    "failedBlocks": []
-  }
+    "success": true,
+    "data": {
+        "updated": true,
+        "stoppedEarly": false,
+        "failedBlocks": []
+    }
 }
 ```
 
@@ -135,21 +140,46 @@ Successful `contribute` result shape:
 
 ```json
 {
-  "success": true,
-  "data": {
-    "results": [
-      {
-        "target": { "type": "base", "name": "Base-A" },
-        "success": true,
-        "branch": "build/migrate-template-to-pnpm",
-        "prUrl": "https://example.com/owner/repo/pull/123"
-      }
-    ]
-  }
+    "success": true,
+    "data": {
+        "results": [
+            {
+                "target": { "type": "base", "name": "Base-A" },
+                "success": true,
+                "branch": "build/migrate-template-to-pnpm",
+                "prUrl": "https://example.com/owner/repo/pull/123"
+            }
+        ]
+    }
 }
 ```
 
 Contribution results may instead contain `skipped` or `error`; fields such as `branch` and `prUrl` are result-dependent. Errors emitted through JSON include an error code and message, with optional details (missing required flags are in `error.details.missingFlags`). Replace example hashes and targets below with values from the current app workspace. See the README's [Non-interactive Use and JSON Output](../../../readme.md#non-interactive-use-and-json-output) section for the envelope and exit codes.
+
+## Workspaces with applications
+
+Since CLI 1.11, a full-project template can declare applications in its registry entry. CLI 1.12 supports application references with this shape:
+
+| Property   | Type   | Required | Behavior                                                                |
+| ---------- | ------ | -------- | ----------------------------------------------------------------------- |
+| `template` | string | Yes      | Registry key of the template used to materialize the application.       |
+| `name`     | string | No       | Application directory name under `apps/`; defaults to the template key. |
+| `version`  | number | No       | Requested major version; defaults to the latest available version.      |
+
+Each `apps/<name>` directory is a complete BLOX project with its own `.blox`, blocks, and Git repository. The workspace root is also a complete BLOX project; app directories are ignored by its Git repository.
+
+Blocks are scope-local: root blocks can depend only on root blocks, and an application's blocks can depend only on blocks in that same application. There are no shared blocks or cross-application block dependencies.
+
+| Operation                  | Workspace-root behavior                                                                                                                       | Application behavior                                                                                                 |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `blox add` / `blox remove` | Use `app/<name>` to add or remove an application. Unqualified names resolve to blocks first, then applications; qualify ambiguous references. | Use `--app <name>` from the root, or run inside the application to target its blocks. Applications cannot be nested. |
+| `blox update`              | Without `--app`, updates the root project and all applications sequentially.                                                                  | `--app <name>` updates only that application; running inside it also scopes the update there.                        |
+| `blox contribute`          | Without `--app`, targets the workspace root repository.                                                                                       | `--app <name>` targets that application's repository; running inside it scopes contribution there.                   |
+| `blox detach`              | Operates on the workspace root.                                                                                                               | `--app <name>` detaches a base for that application; running inside it also scopes the command there.                |
+| `blox migrate`             | Migrates the root project and all applications.                                                                                               | Running from an application still migrates the workspace.                                                            |
+| `blox doctor`              | Checks the whole workspace.                                                                                                                   | Running from an application still checks the whole workspace.                                                        |
+
+`blox init` materializes the applications declared by the selected template. If an application fails to materialize, initialization reports it and can be retried with `blox add app/<name>`. Use that command to install a declared application later.
 
 ## Command quick map
 
@@ -173,11 +203,12 @@ Contribution results may instead contain `skipped` or `error`; fields such as `b
 - **Command:** `blox init` / `blox i`
 - **Options:** `-n, --name`, `-t, --template`, `--branch`
 - **Examples:**
-  - `blox init`
-  - `blox init -n my-app -t my-template --branch main`
-  - `blox init --non-interactive --name my-app --template my-template`
-  - `blox init --non-interactive --name my-app --template my-template --json`
+    - `blox init`
+    - `blox init -n my-app -t my-template --branch main`
+    - `blox init --non-interactive --name my-app --template my-template`
+    - `blox init --non-interactive --name my-app --template my-template --json`
 - **Automation:** `--name` and `--template` are required in non-interactive mode. Non-interactive runs select the latest available version automatically.
+- **Workspace templates:** if the selected template declares applications in its registry entry, `blox init` materializes them under `apps/` as independent BLOX projects and Git repositories.
 - **Notes:** ensure registries are configured first (`blox conf`).
 
 ## `blox add`
@@ -187,9 +218,9 @@ Contribution results may instead contain `skipped` or `error`; fields such as `b
 - Install or wire a **registry-defined block** into a BLOX app that already has `.blox` (not greenfield scaffolding—use `blox init` for that).
 - The user names a vague goal ("add auth", "payments", "dashboard widget") and expects a concrete block choice.
 
-### Mandatory agent workflow (before `blox add`)
+### Mandatory agent workflow (before adding blocks)
 
-Do **not** guess block names or run `blox add <block>` from user wording alone. For every add request:
+For block additions that fulfill a feature request, do **not** guess block names or run `blox add <block>` from user wording alone:
 
 1. **Retrieve** blocks by running `node <SKILL_DIR>/scripts/get-blocks-context.mjs` (see [Feature request gate](#feature-request-gate-read-this-first)). Parse stdout JSON; use the `blocks` array (`name`, `description`, `category`, `source`, `template`).
 2. **Read** each candidate’s registry fields from that output (not free-form web search).
@@ -198,59 +229,65 @@ Do **not** guess block names or run `blox add <block>` from user wording alone. 
 5. **Fallback:** If your installed `blox` CLI documents a non-interactive way to list blocks compatible with this workflow, you may use it **in addition** to the script; do not use an unverified interactive flow as the only source.
 
 - **Command:** `blox add [blocks...]` / `blox a [blocks...]`
-- **Options:** `--branch`, `--dest` (single values applied to all selected blocks in the run)
+- **Options:** `--branch`, `--dest`, `--app <name>`, `--replace`, `--rewrite-deps`
+- **References:** qualify components as `block/<name>` or `app/<name>` when needed. Use `blox add app/<name>` to materialize an application declared by the workspace template. `--app <name>` scopes block operations to an application; applications cannot be added inside another application.
 - **Examples:**
-  - `blox add`
-  - `blox add my-block --dest custom-folder`
-  - `blox add button card`
+    - `blox add`
+    - `blox add my-block --dest custom-folder`
+    - `blox add button card`
 - **Automation:** supply block names and use `--non-interactive --json` to avoid prompts and receive a JSON result, for example `blox add --non-interactive --json my-block`. Add `--replace` or `--rewrite-deps` when explicitly authorizing those changes.
-- **Notes:** aborts with a warning if the app repo has uncommitted changes; without block arguments it opens an interactive multiselect of registry blocks.
-  
+- **Notes:** aborts with a warning if the target project has uncommitted changes; without component arguments it opens an interactive multiselect of available blocks and applications. When scoped to an application, only its blocks are available.
+
 ## `blox remove`
 
-- **When:** remove one or more installed blocks from a BLOX app.
-- **Command:** `blox remove [blocks...]` / `blox rm [blocks...]` (each name can be a registry key or an installed folder name under `blocks/`)
-- **Options:** `-f, --force` (single global flag applied to all selected blocks)
+- **When:** remove one or more installed blocks or applications.
+- **Command:** `blox remove [components...]` / `blox rm [components...]`
+- **Options:** `--app <name>` scopes block removal to an application; `-f, --force` skips block dependency checks.
 - **Examples:**
-  - `blox remove`
-  - `blox remove my-block`
-  - `blox remove button card --force`
+    - `blox remove`
+    - `blox remove my-block`
+    - `blox remove app/web`
+    - `blox remove auth --app web`
+    - `blox remove button card --force`
 - **Automation:** supply block names and use `blox remove --non-interactive --json my-block` to avoid prompts and receive a JSON result.
-- **Notes:** requires a clean git tree. By default it refuses to remove a block that another installed block depends on; `--force` skips that dependency guard and can leave dependent blocks broken. Without arguments it offers an interactive multiselect of installed blocks.
+- **Notes:** requires a clean target project. Blocks and applications can be removed from the workspace root; an application must have a `.blox` file and no uncommitted changes. Block dependency checks are limited to the block's own project scope. Without arguments it offers an interactive multiselect of installed blocks and applications.
 
 ## `blox update`
 
 - **When:** refresh app, bases, and/or blocks from registries.
 - **Command:** `blox update` / `blox u`
 - **Options:**
-  - `-s, --scope <scope>`: `app`, `bases`, `block`, or `all` (default `all`)
-  - `-b, --block <names...>`: blocks to update; valid only with `--scope block`
-  - `--ignore <list...>`: files to skip, scoped as `repo:file-pattern`
-  - `--hard`: overwrite local changes instead of merging
+    - `-s, --scope <scope>`: `app`, `bases`, `block`, or `all` (default `all`)
+    - `--app <name>`: update only the named application
+    - `-b, --block <names...>`: blocks to update; valid only with `--scope block`
+    - `--ignore <list...>`: files to skip, scoped as `repo:file-pattern`
+    - `--hard`: overwrite local changes instead of merging
 - **Examples:**
-  - `blox update`
-  - `blox update --scope block --block my-block`
-  - `blox update --scope app --hard`
-  - `blox update --ignore my-template:package.json`
-  - `blox update --non-interactive --allow-breaking`
-  - `blox update --non-interactive --scope block --block my-block --json`
+    - `blox update`
+    - `blox update --scope block --block my-block`
+    - `blox update --scope app --hard`
+    - `blox update --ignore my-template:package.json`
+    - `blox update --non-interactive --allow-breaking`
+    - `blox update --non-interactive --scope block --block my-block --json`
+    - `blox update --app web`
 - **Automation:** `--non-interactive` prevents prompts; `--json` emits a structured result. On a TTY, `--json` alone can still prompt, so combine both for unattended runs. Updates containing breaking changes require `--allow-breaking` in non-interactive mode. A missing block is skipped in non-interactive mode; interactive mode asks whether to continue.
-- **Notes:** requires a clean git tree and may need manual conflict resolution.
+- **Notes:** requires clean working trees in every target project and may need manual conflict resolution. At the workspace root, the default update runs on the root and every application sequentially; `--app <name>` limits it to one application.
 
 ## `blox contribute`
 
 - **When:** contribute changes back to template/base/block repos.
 - **Command:** `blox contribute` / `blox cb`
-- **Options:** `--existing`, `--title`, `--description`, `--commits`, `--targets`, `--type`, `--name`, `--commit-type`, `--breaking`, `--breaking-summary`, `--breaking-migration`, `--branch`, `--force`
+- **Options:** `--existing`, `--title`, `--description`, `--commits`, `--targets`, `--type`, `--name`, `--commit-type`, `--breaking`, `--breaking-summary`, `--breaking-migration`, `--branch`, `--app`, `--force`
 - **Examples:**
-  - `blox contribute`
-  - `blox contribute --type block --name my-block --title "Fix layout"`
-  - `blox contribute --non-interactive --commits abc123,def456 --targets template/ui-app --commit-type build --title "migrate template"`
-  - `blox contribute --non-interactive --commits "abc123 def456" --targets base/Base-A --commit-type build --title "migrate base"`
-  - `blox contribute --non-interactive --json --commits abc123 --targets block/auth --commit-type feat --title "drop legacy auth" --breaking --breaking-summary "Removed legacy auth API" --breaking-migration "Migrate callers to the new auth API"`
-  - `blox contribute --non-interactive --json --existing --commits abc123 --targets template/ui-app --title "Follow-up changes" --branch fix/update-template`
+    - `blox contribute`
+    - `blox contribute --type block --name my-block --title "Fix layout"`
+    - `blox contribute --app web`
+    - `blox contribute --non-interactive --commits abc123,def456 --targets template/ui-app --commit-type build --title "migrate template"`
+    - `blox contribute --non-interactive --commits "abc123 def456" --targets base/Base-A --commit-type build --title "migrate base"`
+    - `blox contribute --non-interactive --json --commits abc123 --targets block/auth --commit-type feat --title "drop legacy auth" --breaking --breaking-summary "Removed legacy auth API" --breaking-migration "Migrate callers to the new auth API"`
+    - `blox contribute --non-interactive --json --existing --commits abc123 --targets template/ui-app --title "Follow-up changes" --branch fix/update-template`
 - **Automation:** provide `--commits`, a target (`--targets` or both `--type` and `--name`), and `--title`. New contributions also need `--commit-type`; `--existing` needs `--branch` instead. `--breaking` requires both breaking metadata flags. Missing flags are reported together before contribution work starts.
-- **Notes:** `--type` values are `template`, `base`, and `block`. `--targets` accepts comma-separated `type/name` entries. `--commits` accepts comma- or whitespace-separated hashes, which must be in the current app repo `HEAD` history. The app repo must have a clean working tree. A selected target can succeed as a no-op when no selected commit changes files for that target; inspect each result's `skipped` field as well as `success`. Any failed target produces a non-zero exit code.
+- **Notes:** `--type` values are `template`, `base`, and `block`. `--targets` accepts comma-separated `type/name` entries. `--commits` accepts comma- or whitespace-separated hashes, which must be in the selected project's `HEAD` history. Use `--app <name>` from the workspace root to contribute from that application's repository; running inside an application scopes to it automatically. Any selected repository must have a clean working tree. A selected target can succeed as a no-op when no selected commit changes files for that target; inspect each result's `skipped` field as well as `success`. Any failed target produces a non-zero exit code.
 
 ## `blox conf`
 
@@ -258,8 +295,8 @@ Do **not** guess block names or run `blox add <block>` from user wording alone. 
 - **Command:** `blox conf` / `blox c`
 - **Options:** `-r, --registries <registries...>`
 - **Examples:**
-  - `blox conf -r https://example.com/registry.git`
-  - `blox conf --registries https://a.com/r.git https://b.com/r.git`
+    - `blox conf -r https://example.com/registry.git`
+    - `blox conf --registries https://a.com/r.git https://b.com/r.git`
 - **Automation:** supply registry URLs and add `--non-interactive --json`, for example `blox conf --non-interactive --json --registries https://example.com/registry.git`.
 - **Notes:** updates local BLOX config used by commands that sync registries. Entries can be remote git URLs or absolute paths to local registry directories.
 
@@ -269,9 +306,9 @@ Do **not** guess block names or run `blox add <block>` from user wording alone. 
 - **Command:** `blox upgrade`
 - **Options:** shared `--non-interactive` and `--json`
 - **Examples:**
-  - `blox upgrade --non-interactive`
-  - `blox upgrade --non-interactive --json`
-  - `blox --version`
+    - `blox upgrade --non-interactive`
+    - `blox upgrade --non-interactive --json`
+    - `blox --version`
 - **Notes:** this upgrades the tool, not project files. With `--json`, success data is `{ "upgraded": true }`.
 
 ## `blox migrate`
@@ -280,46 +317,48 @@ Do **not** guess block names or run `blox add <block>` from user wording alone. 
 - **Command:** `blox migrate`
 - **Options:** no command-specific options
 - **Examples:**
-  - `blox migrate --non-interactive`
-  - `blox migrate --non-interactive --json`
-- **Notes:** run from project root with `.blox`. With `--json`, success data is `{ "migrated": true }`.
+    - `blox migrate --non-interactive`
+    - `blox migrate --non-interactive --json`
+- **Notes:** run from the workspace root or an application directory with `.blox`; migrations cover the root project and all applications. With `--json`, success data is `{ "migrated": true }`.
 
 ## `blox detach`
 
 - **When:** detach app toward a base template.
 - **Command:** `blox detach`
-- **Options:** `--basic`, `--base <name>`, shared `--non-interactive` and `--json`
+- **Options:** `--basic`, `--base <name>`, `--app <name>`, shared `--non-interactive` and `--json`
 - **Examples:**
-  - `blox detach`
-  - `blox detach --basic`
-  - `blox detach --non-interactive --base my-base --json`
-- **Notes:** requires valid `.blox` with bases; prompts to pick a base when several exist. In non-interactive mode, `--base` is required when multiple bases are configured. `--basic` skips registry sync and schema migration.
+    - `blox detach`
+    - `blox detach --basic`
+    - `blox detach --non-interactive --base my-base --json`
+    - `blox detach --app web --base api-base`
+- **Notes:** requires valid `.blox` with bases; prompts to pick a base when several exist. In non-interactive mode, `--base` is required when multiple bases are configured. `--app <name>` selects an application from the workspace root; running inside an application scopes to it. `--basic` skips registry sync and schema migration.
 
 ## `blox skills`
 
 - **When:** install, update, or manage BLOX CLI skills (for example this skill) from the internal skills repository.
 - **Command:** `blox skills <args...>` — passes all arguments through to `npx skills`.
 - **Examples:**
-  - `blox skills add` — installs skills from the internal BLOX skills repo (the repo URL is injected automatically)
-  - `blox skills update`
+    - `blox skills add` — installs skills from the internal BLOX skills repo (the repo URL is injected automatically)
+    - `blox skills update`
 - **Notes:** all arguments are forwarded to `npx skills`, so any subcommand that CLI supports works. `blox skills add` always targets the internal skills repo; an explicit repo argument is replaced. On `add` and `update`, the CLI checks each skill's `cliCompatibility` against the installed CLI version and may ask you to run `blox upgrade` first.
 
 ## `blox doctor`
 
-- **When:** diagnose a BLOX workspace — run from a directory containing `.blox`.
+- **When:** diagnose a BLOX workspace — run from the workspace root or any application directory containing `.blox`; the entire workspace is checked either way.
 - **Command:** `blox doctor`
 - **Options:** `--fix` (apply automatic repairs for findings that support them)
 - **Examples:**
-  - `blox doctor`
-  - `blox doctor --fix`
-  - `blox doctor --non-interactive --json`
-  - `blox doctor --non-interactive --fix --json`
+    - `blox doctor`
+    - `blox doctor --fix`
+    - `blox doctor --non-interactive --json`
+    - `blox doctor --non-interactive --fix --json`
 - **Checks:**
-  - `.blox` schema validation (fixable)
-  - Missing block dependency declarations (fixable)
-  - Circular block dependencies
-  - Unresolved block dependencies (declared deps that do not resolve to a local block)
-  - Dependency versions (installed deps vs declared ranges)
+    - `.blox` schema validation (fixable)
+    - Missing block dependency declarations, including dependencies found in dynamic `import()` calls (fixable)
+    - Circular block dependencies
+    - Unresolved block dependencies (declared deps that do not resolve to a local block)
+    - Dependency versions (installed deps vs declared ranges)
+    - Available updates for the template, bases, and blocks
 - **Notes:** diagnostics are classified `invalid`, `outdated`, or `informational`. Exit codes: `0` clean, `1` unresolved invalid diagnostics or a failed repair, `2` a check could not complete reliably. The report tells you when `--fix` can apply repairs. JSON success data contains the report and its exit code.
 
 ## Notes
