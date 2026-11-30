@@ -1,12 +1,12 @@
 ---
 name: blox-wizard
 description: >-
-  BLOX wizard implementation for templates and blocks: use this whenever the user wants
-  to create, add, wire, or implement an interactive wizard, questionnaire, setup flow,
-  or prompt-driven project configuration for a BLOX template or block. Make target,
-  location, and execution explicit, then generate a structured wizard layout
-  (questions.ts, index.ts, scripts/) using @naseej/blox/sdk and existing lifecycle or
-  project execution paths instead of inventing a separate wizard engine.
+    BLOX wizard implementation for templates and blocks: use this whenever the user wants
+    to create, add, wire, or implement an interactive wizard, questionnaire, setup flow,
+    or prompt-driven project configuration for a BLOX template or block. Make target,
+    location, and execution explicit, then generate a structured wizard layout
+    (questions.ts, index.ts, scripts/) using @naseej/blox/sdk and existing lifecycle or
+    project execution paths instead of inventing a separate wizard engine.
 ---
 
 # BLOX Wizard Implementation
@@ -37,7 +37,7 @@ This skill is for implementing a real wizard in project code. Do not use it to r
 10. Do not put all project customization directly in `index.ts`.
 11. Integrate with existing BLOX lifecycle hooks when the wizard is part of a BLOX workflow.
 12. Do not expose or import internal BLOX CLI services.
-13. Do not replace or unnecessarily modify any existing declarative BLOX wizard mechanism.
+13. Do not replace or unnecessarily modify an existing wizard mechanism in the target project.
 
 ## Required SDK import surface
 
@@ -90,15 +90,20 @@ If the directory is not specified, use the default directory for the selected ta
 Do not collapse these into one choice:
 
 1. **Target**: where the wizard belongs.
-  - template root
-  - a specific block under `blocks/<block-name>/`
+
+- template root
+- a specific block under `blocks/<block-name>/`
+
 2. **Location**: where the wizard script is stored relative to the selected target.
-  - default wizard directory
-  - custom user-provided directory
+
+- default wizard directory
+- custom user-provided directory
+
 3. **Execution**: how the wizard is invoked.
-  - BLOX lifecycle hook
-  - another project command or script
-  - manual invocation
+
+- BLOX lifecycle hook
+- another project command or script
+- manual invocation
 
 The target decides the base path. The location decides the script directory inside that target. The execution decision decides which existing hook or command invokes the wizard, if any.
 
@@ -212,11 +217,10 @@ Start from the nearest concrete anchor that controls execution.
 
 Typical files to inspect:
 
-- `.blox`
-- `block.json`
-- `template.json`
+- `.blox` in the target root (and `blocks/<block-name>/.blox` for block targets) — holds the definition, including lifecycle hooks
 - `package.json`
 - existing `scripts/` or hook files
+- the registry `index.json` when the target is a registry template or block source
 
 Work locally from the owning execution path. Do not broadly explore the repo once the integration point is known.
 
@@ -226,10 +230,10 @@ Choose the script directory relative to the selected target.
 
 Default directories:
 
-| Target | Default wizard directory |
-| --- | --- |
-| Template root | `scripts/wizard/` |
-| Block target | `blocks/<block-name>/scripts/wizard/` |
+| Target        | Default wizard directory              |
+| ------------- | ------------------------------------- |
+| Template root | `scripts/wizard/`                     |
+| Block target  | `blocks/<block-name>/scripts/wizard/` |
 
 If the user explicitly provides another directory, use that directory instead.
 
@@ -365,16 +369,16 @@ Prefer direct imports of only the SDK members the wizard uses, for example:
 
 ```ts
 import {
-  input,
-  select,
-  confirm,
-  multiSelect,
-  log,
-  exec,
-  exists,
-  mkdir,
-  readJson,
-  updateJson,
+    input,
+    select,
+    confirm,
+    multiSelect,
+    log,
+    exec,
+    exists,
+    mkdir,
+    readJson,
+    updateJson,
 } from '@naseej/blox/sdk';
 ```
 
@@ -382,22 +386,22 @@ import {
 
 ```ts
 export const questions = [
-  {
-    id: 'packageManager',
-    type: 'select',
-    message: 'Choose package manager',
-    options: [
-      { label: 'npm', value: 'npm', script: './scripts/use-npm.ts' },
-      { label: 'pnpm', value: 'pnpm', script: './scripts/use-pnpm.ts' },
-      { label: 'yarn', value: 'yarn', script: './scripts/use-yarn.ts' },
-    ],
-  },
-  {
-    id: 'storybook',
-    type: 'confirm',
-    message: 'Install Storybook?',
-    script: './scripts/add-storybook.ts',
-  },
+    {
+        id: 'packageManager',
+        type: 'select',
+        message: 'Choose package manager',
+        options: [
+            { label: 'npm', value: 'npm', script: './scripts/use-npm.ts' },
+            { label: 'pnpm', value: 'pnpm', script: './scripts/use-pnpm.ts' },
+            { label: 'yarn', value: 'yarn', script: './scripts/use-yarn.ts' },
+        ],
+    },
+    {
+        id: 'storybook',
+        type: 'confirm',
+        message: 'Install Storybook?',
+        script: './scripts/add-storybook.ts',
+    },
 ] as const;
 ```
 
@@ -408,13 +412,13 @@ import { input, select, confirm, multiSelect, log } from '@naseej/blox/sdk';
 import { questions } from './questions';
 
 export default async function () {
-  const answers: Record<string, unknown> = {};
+    const answers: Record<string, unknown> = {};
 
-  // Run question prompts in order and collect answers.
-  // Resolve scripts from answers.
-  // Execute resolved scripts sequentially with shared context.
+    // Run question prompts in order and collect answers.
+    // Resolve scripts from answers.
+    // Execute resolved scripts sequentially with shared context.
 
-  log.success('Wizard completed.');
+    log.success('Wizard completed.');
 }
 ```
 
@@ -424,8 +428,8 @@ export default async function () {
 import { exec, log } from '@naseej/blox/sdk';
 
 export default async function (ctx: { projectDir: string; packageManager: string }) {
-  await exec(ctx.packageManager, ['add', '-D', '@storybook/react'], { cwd: ctx.projectDir });
-  log.success('Storybook dependency installed.');
+    await exec(ctx.packageManager, ['add', '-D', '@storybook/react'], { cwd: ctx.projectDir });
+    log.success('Storybook dependency installed.');
 }
 ```
 
@@ -455,7 +459,7 @@ The CLI does not need a new custom-wizard execution engine. `index.ts` is invoke
 - The CLI should execute only the configured hook or project command.
 - The CLI should not automatically discover or execute arbitrary custom wizard scripts.
 - Do not create a second wizard engine inside the CLI.
-- Do not replace an existing declarative wizard unless the user explicitly wants a migration and the repo structure supports it.
+- Do not replace an existing wizard unless the user explicitly wants a migration and the repo structure supports it.
 
 ## Editing strategy
 
@@ -490,4 +494,4 @@ The finished implementation should be:
 - integrated into the project's real execution path
 - maintainable by template authors
 
-If there is an existing BLOX-compatible way to run the wizard, use it rather than introducing a parallel mechanism.
+If there is an existing way to run the wizard, use it rather than introducing a parallel mechanism.

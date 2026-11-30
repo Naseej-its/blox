@@ -5,7 +5,7 @@ description: >-
     requests must list addable blocks before blox add or custom code; declared application
     installs use app/<name>.
     Full CLI reference (init, add, remove, update, conf, migrate, detach, contribute,
-    upgrade, skills, doctor).
+    upgrade, skills, doctor, mcp).
 ---
 
 # Feature request gate (read this first)
@@ -40,14 +40,14 @@ Do **not** start editing application or template source for the requested capabi
     - **Stdout** is a single JSON line. Parse it in the agent (or pipe to a JSON pretty-printer). Shape:
 
         - `templates`: string[] — template names known from synced registries.
-        - `blocks`: array of `{ name, description, category, source, template }` — **all** blocks available for the current project's template scope (including merged **bases**). Use `name`, `description`, and `category` for matching; `source` only for disambiguation. In a multi-application workspace, run the script from the target app's root; blocks are not shared across project scopes.
+        - `blocks`: array of `{ name, description, tags, destination, source, template }` — **all** blocks available for the current project's template scope (including merged **bases**). Use `name`, `description`, and `tags` for matching; `source` only for disambiguation. In a multi-application workspace, run the script from the target app's root; blocks are not shared across project scopes.
 
 3. **If there is no `.blox`** (script errors or wrong directory): stop and tell the user that registry discovery requires a BLOX app root. Do **not** invent block names. Optionally suggest configuring registries (`blox conf`) and running again from the correct directory.
 
 4. **Registry scan (required user-visible section):** Show the user a **Registry scan** before adding a block or proposing custom code. This block scan is not required for `blox add app/<name>`; application references are documented in [Workspaces with applications](#workspaces-with-applications).
 
-    - If the catalog is small enough: list **every** block as `name` — `category` — `description` (table or bullets).
-    - If the catalog is large: show a **filtered shortlist** (candidates whose name/description/category match the user’s goal), then state **full catalog: N blocks** and that the agent filtered from the script output (user can ask for the full list or re-run the script locally).
+    - If the catalog is small enough: list **every** block as `name` — `tags` — `description` (table or bullets).
+    - If the catalog is large: show a **filtered shortlist** (candidates whose name/description/tags match the user’s goal), then state **full catalog: N blocks** and that the agent filtered from the script output (user can ask for the full list or re-run the script locally).
 
     In a multi-application workspace, scan the project scope the user wants to change (the workspace root for root-level work, or the target application's root for app-specific work), never a sibling application's scope.
 
@@ -85,7 +85,7 @@ You are a **Registry-First** agent. When a user asks for a feature, **never** wr
 Before adding a block or implementing feature work (not when adding a declared application):
 
 1. **Registry discovery:** Run `node <SKILL_DIR>/scripts/get-blocks-context.mjs` from the app root (or with app path). Parse the JSON line; `blocks` is the authoritative catalog. Do not rely on guessing or web search for block names.
-2. **Analysis:** Examine each candidate’s `description`, `category`, and `name` from that JSON.
+2. **Analysis:** Examine each candidate’s `description`, `tags`, and `name` from that JSON.
 3. **Intent matching:** Select the most granular block that fulfills the requirement. Avoid overlapping blocks.
 4. **Proposal:** Present the **Registry scan** and best match(es); use the [mandatory response template](#mandatory-response-template-before-blox-add-or-custom-code).
 5. **Execution:** Only run `blox add block/<block-name>` after explicit user confirmation.
@@ -98,7 +98,7 @@ For application installation, use `blox add app/<name>` as described in [Workspa
 
 ## When to use
 
-- The user asks how to run, fix, or understand any BLOX CLI command (`init`, `add`, `remove`, `update`, `contribute`, `conf`, `upgrade`, `migrate`, `detach`, `skills`, `doctor`).
+- The user asks how to run, fix, or understand any BLOX CLI command (`init`, `add`, `remove`, `update`, `contribute`, `conf`, `upgrade`, `migrate`, `detach`, `skills`, `doctor`, `mcp`).
 - The user wants a new capability inside an existing BLOX app—apply the [Feature request gate](#feature-request-gate-read-this-first) and **registry-first block discovery** before suggesting or running `blox add`.
 - You want one installable skill folder that bundles all command guidance.
 
@@ -121,7 +121,7 @@ blox --help
 
 For automation, use `--non-interactive` to prevent prompts and supply all required inputs. A non-TTY stdin (such as CI or a piped command) also activates non-interactive behavior, so explicit flags make agent commands deterministic.
 
-All commands except `blox skills` support the shared `--non-interactive` and `--json` flags. `--json` only selects the output format and does not imply non-interactive execution; on a TTY it still prompts normally, while non-TTY stdin stays non-interactive automatically. It writes a `{ "success": true, "data": ... }` or `{ "success": false, "error": ... }` envelope to stdout. Progress and diagnostics go to stderr. Parse stdout as JSON and check the process exit code; do not infer success from the presence of a JSON response alone. For fully unattended automation, combine `--non-interactive --json`.
+All commands except `blox skills` and `blox mcp` support the shared `--non-interactive` and `--json` flags. `blox skills` forwards to `npx skills` and `blox mcp` serves stdio MCP, so neither accepts these flags. `--json` only selects the output format and does not imply non-interactive execution; on a TTY it still prompts normally, while non-TTY stdin stays non-interactive automatically. It writes a `{ "success": true, "data": ... }` or `{ "success": false, "error": ... }` envelope to stdout. Progress and diagnostics go to stderr. Parse stdout as JSON and check the process exit code; do not infer success from the presence of a JSON response alone. For fully unattended automation, combine `--non-interactive --json`.
 
 Successful `update` result shape:
 
@@ -154,7 +154,7 @@ Successful `contribute` result shape:
 }
 ```
 
-Contribution results may instead contain `skipped` or `error`; fields such as `branch` and `prUrl` are result-dependent. Errors emitted through JSON include an error code and message, with optional details (missing required flags are in `error.details.missingFlags`). Replace example hashes and targets below with values from the current app workspace. See the README's [Non-interactive Use and JSON Output](../../../readme.md#non-interactive-use-and-json-output) section for the envelope and exit codes.
+Contribution results may instead contain `skipped` or `error`; fields such as `branch` and `prUrl` are result-dependent. Errors emitted through JSON include an error code and message, with optional details (missing required flags are in `error.details.missingFlags`). Replace example hashes and targets below with values from the current app workspace. Always check the process exit code in addition to the JSON envelope; the CLI README documents the full envelope and exit-code list.
 
 ## Workspaces with applications
 
@@ -196,6 +196,7 @@ Blocks are scope-local: root blocks can depend only on root blocks, and an appli
 | `blox detach`     | —         |
 | `blox skills`     | —         |
 | `blox doctor`     | —         |
+| `blox mcp`        | —         |
 
 ## `blox init`
 
@@ -222,7 +223,7 @@ Blocks are scope-local: root blocks can depend only on root blocks, and an appli
 
 For block additions that fulfill a feature request, do **not** guess block names or run `blox add <block>` from user wording alone:
 
-1. **Retrieve** blocks by running `node <SKILL_DIR>/scripts/get-blocks-context.mjs` (see [Feature request gate](#feature-request-gate-read-this-first)). Parse stdout JSON; use the `blocks` array (`name`, `description`, `category`, `source`, `template`).
+1. **Retrieve** blocks by running `node <SKILL_DIR>/scripts/get-blocks-context.mjs` (see [Feature request gate](#feature-request-gate-read-this-first)). Parse stdout JSON; use the `blocks` array (`name`, `description`, `tags`, `destination`, `source`, `template`).
 2. **Read** each candidate’s registry fields from that output (not free-form web search).
 3. **Match** the user’s requirement to the smallest set of blocks that actually satisfy it; prefer one best fit, note acceptable alternates if ties exist.
 4. **Present** the **Registry scan** to the user and fill the [mandatory response template](#mandatory-response-template-before-blox-add-or-custom-code). Wait for confirmation **before** running `blox add`.
@@ -360,6 +361,16 @@ For block additions that fulfill a feature request, do **not** guess block names
     - Dependency versions (installed deps vs declared ranges)
     - Available updates for the template, bases, and blocks
 - **Notes:** diagnostics are classified `invalid`, `outdated`, or `informational`. Exit codes: `0` clean, `1` unresolved invalid diagnostics or a failed repair, `2` a check could not complete reliably. The report tells you when `--fix` can apply repairs. JSON success data contains the report and its exit code.
+
+## `blox mcp`
+
+- **When:** serve this BLOX project to an MCP client (for example an AI coding agent) over stdio.
+- **Command:** `blox mcp [--cwd <dir>]`
+- **Options:** `--cwd <dir>` — BLOX project directory to serve; defaults to the current directory. Relative paths resolve against the current directory.
+- **Examples:**
+    - `blox mcp`
+    - `blox mcp --cwd /path/to/project`
+- **Notes:** one server serves one BLOX project, validated at startup; it exits non-zero for missing or non-BLOX directories and never falls back to another project. Stdout carries MCP protocol frames only; diagnostics go to stderr. `blox mcp` forces non-interactive minimal mode internally and does not accept `--non-interactive`/`--json`. For tools, resources, scoping, dry-run workflows, and error contracts, use the `blox-mcp-guide` skill; for CLI-vs-MCP orientation, use `blox-cli-guide`.
 
 ## Notes
 

@@ -109,7 +109,7 @@ function loadAvailableBlocks(templateInfo, templates) {
 }
 
 /**
- * @typedef {{ name: string, description: string, category: string, source: string, template: string }} BlockContextItem
+ * @typedef {{ name: string, description: string, tags: string[], destination: string | null, source: string, template: string }} BlockContextItem
  * @typedef {{ templates: string[], blocks: BlockContextItem[] }} BlockContext
  */
 
@@ -131,7 +131,8 @@ async function getBlocksContext({ registriesPath, templateInfo }) {
     const blocks = Object.entries(blocksMap).map(([name, block]) => ({
         name,
         description: block.description || '',
-        category: block.category || 'general',
+        tags: block.tags || [],
+        destination: block.destination ?? null,
         source: block.source,
         template: templateInfo.name,
     }));
@@ -181,7 +182,7 @@ function resolveBloxAppDirForMain() {
         return found;
     }
     throw new Error(
-        'No .blox in the current directory or any parent. cd into a BLOX app, or run: node skills/blox-commands/scripts/get-blocks-context.mjs <path-to-app>',
+        'No .blox in the current directory or any parent. cd into a BLOX app, or run: node <SKILL_DIR>/scripts/get-blocks-context.mjs <path-to-app>',
     );
 }
 

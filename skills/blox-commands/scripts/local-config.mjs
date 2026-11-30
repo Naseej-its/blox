@@ -1,12 +1,43 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
-import envPaths from 'env-paths';
+// Resolves the same config/data directories the BLOX CLI gets from
+// `env-paths('blox', { suffix: '' })` in src/services/config.ts, inlined so
+// this script runs without the CLI's dependencies installed.
+function bloxAppPaths() {
+    const homedir = os.homedir();
+    const { env } = process;
 
-const appPaths = envPaths('blox', { suffix: '' });
+    if (process.platform === 'darwin') {
+        const library = path.join(homedir, 'Library');
+        return {
+            data: path.join(library, 'Application Support', 'blox'),
+            config: path.join(library, 'Preferences', 'blox'),
+        };
+    }
+
+    if (process.platform === 'win32') {
+        const appData = env.APPDATA || path.join(homedir, 'AppData', 'Roaming');
+        const localAppData = env.LOCALAPPDATA || path.join(homedir, 'AppData', 'Local');
+        return {
+            data: path.join(localAppData, 'blox', 'Data'),
+            config: path.join(appData, 'blox', 'Config'),
+        };
+    }
+
+    return {
+        data: path.join(env.XDG_DATA_HOME || path.join(homedir, '.local', 'share'), 'blox'),
+        config: path.join(env.XDG_CONFIG_HOME || path.join(homedir, '.config'), 'blox'),
+    };
+}
+
+const appPaths = bloxAppPaths();
 const configFilePath = path.join(appPaths.config, 'config.json');
 const registriesDataPath = path.join(appPaths.data, 'registries');
 
+// Mirrors defaultConfig in src/config/index.ts: used when the local config
+// file does not exist yet.
 const defaultConfig = {
     registries: ['https://tfs.aas.com.sa/Medad/BLOX/_git/default-registry'],
 };
