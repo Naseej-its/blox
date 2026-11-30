@@ -2,7 +2,7 @@
     "name": "blox-mcp-guide",
     "description": "BLOX MCP-only workflow for agents that must use BLOX exclusively through the connected blox mcp server: context/scoping, block discovery, install/remove/update with dry-run planning, structured results, error recovery, and the BLOX-vs-app boundary. Never falls back to the BLOX CLI.",
     "version": "1.0.0",
-    "cliCompatibility": ">=1.12.0 <2.0.0",
+    "cliCompatibility": ">=1.14.0 <2.0.0",
     "commands": ["blox"],
     "tags": [
         "blox",
