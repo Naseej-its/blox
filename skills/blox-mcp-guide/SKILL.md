@@ -67,7 +67,9 @@ must operate BLOX only through MCP:
 | `get_block`             | Registry metadata, versions, definition, lifecycle hooks, installed state  | Read-only; may sync registries.                                                                         |
 | `add_blocks`            | Add one or more blocks                                                     | Requires clean tree; returns per-block results plus hook/compatibility status.                          |
 | `remove_blocks`         | Remove installed blocks                                                    | Requires clean tree; `dryRun` supported; dependents refused unless `force=true`; rolls back on failure. |
-| `update_project`        | Update app/bases/blocks                                                    | Requires clean tree; `dryRun=true` returns a read-only plan; breaking changes need `allowBreaking`.     |
+| `update_project`        | Update app/bases/blocks                                                    | Requires clean tree; `dryRun=true` returns a read-only plan; breaking changes need `allowBreaking`; conflicts roll back the whole run (`MERGE_CONFLICT`, `details.conflicts`), or pause it with `onConflict: "keep"`; exact targets via `to` / `release` + `strict`; `deleted` keep/restore; per-unit results in `units`; hook failures roll back or pause like conflicts. |
+| `continue_update`       | Finish an update paused by `onConflict: "keep"`                            | Refuses while conflict markers remain; advances checkpoints, runs skipped hooks; never commits.        |
+| `abort_update`          | Discard a paused update                                                    | Restores every scope to where the update started; `force=true` also drops commits made since.          |
 | `run_doctor`            | Run doctor checks                                                          | Read-only unless `fix=true`.                                                                            |
 
 ### Resources

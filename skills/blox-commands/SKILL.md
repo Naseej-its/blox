@@ -123,7 +123,7 @@ For automation, use `--non-interactive` to prevent prompts and supply all requir
 
 All commands except `blox skills` and `blox mcp` support the shared `--non-interactive` and `--json` flags. `blox skills` forwards to `npx skills` and `blox mcp` serves stdio MCP, so neither accepts these flags. `--json` only selects the output format and does not imply non-interactive execution; on a TTY it still prompts normally, while non-TTY stdin stays non-interactive automatically. It writes a `{ "success": true, "data": ... }` or `{ "success": false, "error": ... }` envelope to stdout. Progress and diagnostics go to stderr. Parse stdout as JSON and check the process exit code; do not infer success from the presence of a JSON response alone. For fully unattended automation, combine `--non-interactive --json`.
 
-Successful `update` result shape:
+Successful `update` result shape (per-unit details are in `units`, alongside `updated`, `stoppedEarly`, `failedBlocks`, and `scopes`):
 
 ```json
 {
@@ -131,7 +131,8 @@ Successful `update` result shape:
     "data": {
         "updated": true,
         "stoppedEarly": false,
-        "failedBlocks": []
+        "failedBlocks": [],
+        "units": []
     }
 }
 ```
@@ -263,6 +264,12 @@ For block additions that fulfill a feature request, do **not** guess block names
     - `-b, --block <names...>`: blocks to update; valid only with `--scope block`
     - `--ignore <list...>`: files to skip, scoped as `repo:file-pattern`
     - `--hard`: overwrite local changes instead of merging
+    - `--allow-breaking`: authorize applying updates that contain breaking changes (required in non-interactive mode)
+    - `--on-conflict <mode>`: `rollback`, `keep`, or `prompt`
+    - `--to <unit=ref...>` / `--release <file>` / `--strict`: exact update targets
+    - `--deleted <policy>`: `keep` or `restore` for locally deleted files changed upstream
+    - `--dry-run`: print the update plan without changing anything
+    - `--continue` / `--abort`: finish or discard an update paused by `--on-conflict keep`
 - **Examples:**
     - `blox update`
     - `blox update --scope block --block my-block`
@@ -271,7 +278,7 @@ For block additions that fulfill a feature request, do **not** guess block names
     - `blox update --non-interactive --allow-breaking`
     - `blox update --non-interactive --scope block --block my-block --json`
     - `blox update --app web`
-- **Automation:** `--non-interactive` prevents prompts; `--json` emits a structured result. On a TTY, `--json` alone can still prompt, so combine both for unattended runs. Updates containing breaking changes require `--allow-breaking` in non-interactive mode. A missing block is skipped in non-interactive mode; interactive mode asks whether to continue.
+- **Automation:** `--non-interactive` prevents prompts; `--json` emits a structured result. On a TTY, `--json` alone can still prompt, so combine both for unattended runs. Updates containing breaking changes require `--allow-breaking` in non-interactive mode. A missing block is skipped in non-interactive mode; interactive mode asks whether to continue. On merge conflicts, non-interactive runs (`--on-conflict rollback`) restore every file the run changed in all scopes and exit `5`, listing all conflicts in `error.details.conflicts`. `--on-conflict keep` leaves the markers in place and pauses the update. Resolve them, then run `blox update --continue` to finish, or `blox update --abort` to discard. No other update runs while one is paused. For reproducible updates, pass exact targets with `--to <unit>=<commit>` or `--release <file.json> --strict`. Units are named `<name>` at the root and `<app>/<name>` in applications. Invalid targets fail with `INVALID_UPDATE_TARGETS` before anything changes. Run `blox update --dry-run --json` first to see the plan and its blockers. `--json` results list every unit in `units`, with its status, from/to, file lists, breaking notes, and hook output. A failing update hook rolls back the run (exit `7`) or, with `--on-conflict keep`, pauses it for `--continue`. Files deleted locally stay deleted in non-interactive runs (`--deleted restore` recreates them). Exit codes: `5` conflict, `6` approval, `7` hook, `8` network, `9` missing with `--strict`, `10` incompatible.
 - **Notes:** requires clean working trees in every target project and may need manual conflict resolution. At the workspace root, the default update runs on the root and every application sequentially; `--app <name>` limits it to one application.
 
 ## `blox contribute`
