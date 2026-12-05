@@ -12,10 +12,10 @@
       "$ref": "#/definitions/__schema2"
     },
     "checkpoints": {
-      "$ref": "#/definitions/__schema28"
+      "$ref": "#/definitions/__schema33"
     },
     "project": {
-      "$ref": "#/definitions/__schema34"
+      "$ref": "#/definitions/__schema39"
     }
   },
   "required": [
@@ -39,7 +39,7 @@
           "$ref": "#/definitions/__schema3"
         },
         {
-          "$ref": "#/definitions/__schema27"
+          "$ref": "#/definitions/__schema32"
         }
       ],
       "description": "Primary definition payload for this .blox file (template or block)."
@@ -71,11 +71,14 @@
         "bases": {
           "$ref": "#/definitions/__schema12"
         },
-        "templates": {
+        "extensions": {
           "$ref": "#/definitions/__schema19"
         },
+        "templates": {
+          "$ref": "#/definitions/__schema24"
+        },
         "dependencies": {
-          "$ref": "#/definitions/__schema23"
+          "$ref": "#/definitions/__schema28"
         }
       },
       "required": [
@@ -178,20 +181,49 @@
       ]
     },
     "__schema19": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/definitions/__schema20"
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/__schema21"
+      },
+      "description": "Optional data owned by other tools, keyed by tool name. BLOX validates only the shape and never interprets the values."
+    },
+    "__schema20": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "Name of the tool that owns this entry, e.g. \"loom\"."
+    },
+    "__schema21": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/definitions/__schema22"
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/__schema23"
+      },
+      "description": "Tool-defined data. BLOX keeps it as it is and never interprets it."
+    },
+    "__schema22": {
+      "type": "string"
+    },
+    "__schema23": {},
+    "__schema24": {
       "type": "array",
       "items": {
-        "$ref": "#/definitions/__schema20"
+        "$ref": "#/definitions/__schema25"
       },
       "description": "Template dependencies required before this block can be safely added or updated."
     },
-    "__schema20": {
+    "__schema25": {
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/definitions/__schema21"
+          "$ref": "#/definitions/__schema26"
         },
         "version": {
-          "$ref": "#/definitions/__schema22"
+          "$ref": "#/definitions/__schema27"
         }
       },
       "required": [
@@ -200,32 +232,32 @@
       "additionalProperties": false,
       "description": "Reference to one template dependency and optional version selector."
     },
-    "__schema21": {
+    "__schema26": {
       "type": "string",
       "description": "Template dependency name required by this block."
     },
-    "__schema22": {
+    "__schema27": {
       "allOf": [
         {
           "$ref": "#/definitions/__schema16"
         }
       ]
     },
-    "__schema23": {
+    "__schema28": {
       "type": "array",
       "items": {
-        "$ref": "#/definitions/__schema24"
+        "$ref": "#/definitions/__schema29"
       },
       "description": "Block dependencies that should exist for this block to function correctly."
     },
-    "__schema24": {
+    "__schema29": {
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/definitions/__schema25"
+          "$ref": "#/definitions/__schema30"
         },
         "version": {
-          "$ref": "#/definitions/__schema26"
+          "$ref": "#/definitions/__schema31"
         }
       },
       "required": [
@@ -234,18 +266,18 @@
       "additionalProperties": false,
       "description": "Reference to one block dependency and optional version selector."
     },
-    "__schema25": {
+    "__schema30": {
       "type": "string",
       "description": "Block dependency name required by this block."
     },
-    "__schema26": {
+    "__schema31": {
       "allOf": [
         {
           "$ref": "#/definitions/__schema16"
         }
       ]
     },
-    "__schema27": {
+    "__schema32": {
       "type": "object",
       "properties": {
         "init": {
@@ -271,6 +303,9 @@
         },
         "bases": {
           "$ref": "#/definitions/__schema12"
+        },
+        "extensions": {
+          "$ref": "#/definitions/__schema19"
         }
       },
       "required": [
@@ -279,30 +314,30 @@
       "additionalProperties": false,
       "description": "Template definition used in .blox files and resolved by template-based workflows."
     },
-    "__schema28": {
+    "__schema33": {
       "type": "object",
       "propertyNames": {
-        "$ref": "#/definitions/__schema29"
+        "$ref": "#/definitions/__schema34"
       },
       "additionalProperties": {
-        "$ref": "#/definitions/__schema30"
+        "$ref": "#/definitions/__schema35"
       },
       "description": "Resolved checkpoint map used to track dependency revisions across updates."
     },
-    "__schema29": {
+    "__schema34": {
       "type": "string"
     },
-    "__schema30": {
+    "__schema35": {
       "type": "object",
       "properties": {
         "commit": {
-          "$ref": "#/definitions/__schema31"
+          "$ref": "#/definitions/__schema36"
         },
         "version": {
-          "$ref": "#/definitions/__schema32"
+          "$ref": "#/definitions/__schema37"
         },
         "branch": {
-          "$ref": "#/definitions/__schema33"
+          "$ref": "#/definitions/__schema38"
         }
       },
       "required": [
@@ -311,36 +346,36 @@
       "additionalProperties": false,
       "description": "Checkpoint metadata describing where a template or block dependency is pinned."
     },
-    "__schema31": {
+    "__schema36": {
       "type": "string",
       "description": "Git commit hash representing the exact checkpoint snapshot for this dependency."
     },
-    "__schema32": {
+    "__schema37": {
       "type": "number",
       "description": "Optional numeric version label associated with this checkpoint."
     },
-    "__schema33": {
+    "__schema38": {
       "type": "string",
       "description": "Optional source branch name used when resolving or updating this checkpoint."
     },
-    "__schema34": {
+    "__schema39": {
       "type": "object",
       "properties": {
         "ignore": {
-          "$ref": "#/definitions/__schema35"
+          "$ref": "#/definitions/__schema40"
         }
       },
       "additionalProperties": false,
       "description": "Optional project-scoped settings applied while running BLOX commands."
     },
-    "__schema35": {
+    "__schema40": {
       "type": "array",
       "items": {
-        "$ref": "#/definitions/__schema36"
+        "$ref": "#/definitions/__schema41"
       },
       "description": "Project-level glob patterns excluded from migration and update operations."
     },
-    "__schema36": {
+    "__schema41": {
       "type": "string"
     }
   },

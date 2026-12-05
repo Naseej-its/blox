@@ -36,15 +36,15 @@ Use this skill when you need to understand or operate the BLOX CLI as a whole:
 - A template can extend bases. A block can depend on templates and other blocks, and may declare lifecycle hooks such as `init`, `add`, `update`, and `remove`.
 - A workspace can contain a root BLOX project plus independent applications under `apps/<name>`. Each application has its own `.blox`, `blocks/`, dependencies, and Git repository.
 - Blocks are scope-local: root blocks resolve only root blocks, and application blocks resolve only blocks in the same application.
-- Mutating commands usually require a clean Git working tree in the target scope so changes can be reviewed or rolled back.
+- Mutating commands usually require a clean Git working tree in the target scope so changes can be reviewed or rolled back. `blox add` and `blox remove` accept `--allow-dirty` to run on a tree with changes: they are kept, and a failure restores the tree as it was.
 
 ## CLI command map
 
 | Command           | Alias     | Purpose                          | Agent notes                                                                                 |
 | ----------------- | --------- | -------------------------------- | ------------------------------------------------------------------------------------------- |
 | `blox init`       | `blox i`  | Create a project from a template | Requires registries; materializes declared apps. Non-interactive needs `--name --template`. |
-| `blox add`        | `blox a`  | Install blocks or applications   | Clean target tree required. Feature work should scan registry blocks first.                 |
-| `blox remove`     | `blox rm` | Remove installed blocks/apps     | Clean target tree required; dependency checks are scope-local.                              |
+| `blox add`        | `blox a`  | Install blocks or applications   | Clean target tree, or `--allow-dirty`. Feature work should scan registry blocks first.      |
+| `blox remove`     | `blox rm` | Remove installed blocks/apps     | Clean target tree, or `--allow-dirty`; dependency checks are scope-local.                   |
 | `blox update`     | `blox u`  | Update app/bases/blocks          | Use `--scope`; `scope=block` needs `--block`; breaking changes need `--allow-breaking`.     |
 | `blox conf`       | `blox c`  | Configure registries             | Needed before registry-backed commands can discover templates/blocks.                       |
 | `blox contribute` | `blox cb` | Contribute changes upstream      | Needs explicit commits/targets/title in non-interactive mode.                               |
@@ -102,8 +102,8 @@ Example client configuration:
 | `list_installed_blocks` | Installed blocks with paths, versions, checkpoints, dependencies                   | Read-only.                                                                                                                   |
 | `list_available_blocks` | Registry blocks for the scope with installed status; supports query/tags           | May sync registries; read-only otherwise.                                                                                    |
 | `get_block`             | Registry metadata, versions, selected definition, lifecycle hooks, installed state | Read-only; may sync registries.                                                                                              |
-| `add_blocks`            | Add one or more blocks                                                             | Requires clean tree; may clone sources and run hooks; returns per-block results plus hook/compatibility status.              |
-| `remove_blocks`         | Remove installed blocks                                                            | Requires clean tree; validate whole batch; dependents refused unless `force=true`; rolls back on failure; supports `dryRun`. |
+| `add_blocks`            | Add one or more blocks                                                             | Requires clean tree unless `allowDirty=true`; may clone sources and run hooks; returns per-block results plus hook/compatibility status.              |
+| `remove_blocks`         | Remove installed blocks                                                            | Requires clean tree unless `allowDirty=true`; validate whole batch; dependents refused unless `force=true`; rolls back on failure; supports `dryRun`. |
 | `update_project`        | Update app/bases/blocks                                                            | Requires clean tree; `dryRun=true` returns a read-only plan; breaking changes need `allowBreaking`; conflicts roll back the whole run (`MERGE_CONFLICT`, `details.conflicts`), or pause it with `onConflict: "keep"`; exact targets via `to` / `release` + `strict`; `deleted` keep/restore; per-unit results in `units`; hook failures roll back or pause like conflicts. |
 | `continue_update`       | Finish an update paused by `onConflict: "keep"`                                    | Refuses while conflict markers remain; advances checkpoints, runs skipped hooks; never commits.                              |
 | `abort_update`          | Discard a paused update                                                            | Restores every scope to where the update started; `force=true` also drops commits made since.                                |

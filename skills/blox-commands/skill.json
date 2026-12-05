@@ -1,8 +1,8 @@
 {
     "name": "blox-cli",
     "description": "BLOX CLI and registry-first feature triage, including multi-application workspaces: scan blocks before block installs or custom feature code. Full command reference (init, add, remove, update, conf, migrate, detach, contribute, upgrade, skills, doctor, mcp).",
-    "version": "1.2.0",
-    "cliCompatibility": ">=1.15.0 <2.0.0",
+    "version": "1.3.0",
+    "cliCompatibility": ">=1.16.0 <2.0.0",
     "commands": ["blox"],
     "tags": [
         "blox",

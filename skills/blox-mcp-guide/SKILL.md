@@ -53,7 +53,9 @@ must operate BLOX only through MCP:
   each a full BLOX project in its own Git repository.
 - Blocks are scope-local: an application resolves only blocks in the same
   application; the root resolves only root blocks.
-- Mutating operations require a clean Git working tree in the target scope.
+- Mutating operations require a clean Git working tree in the target scope;
+  `add_blocks` and `remove_blocks` take `allowDirty=true` to keep uncommitted
+  changes (a failed removal restores them with the rest of the tree).
 
 ## MCP surface
 
@@ -65,8 +67,8 @@ must operate BLOX only through MCP:
 | `list_installed_blocks` | Installed blocks with paths, versions, checkpoints, dependencies           | Read-only.                                                                                              |
 | `list_available_blocks` | Registry blocks for the scope with installed status; query/tags            | May sync registries; read-only otherwise.                                                               |
 | `get_block`             | Registry metadata, versions, definition, lifecycle hooks, installed state  | Read-only; may sync registries.                                                                         |
-| `add_blocks`            | Add one or more blocks                                                     | Requires clean tree; returns per-block results plus hook/compatibility status.                          |
-| `remove_blocks`         | Remove installed blocks                                                    | Requires clean tree; `dryRun` supported; dependents refused unless `force=true`; rolls back on failure. |
+| `add_blocks`            | Add one or more blocks                                                     | Requires clean tree unless `allowDirty=true`; returns per-block results plus hook/compatibility status.                          |
+| `remove_blocks`         | Remove installed blocks                                                    | Requires clean tree unless `allowDirty=true`; `dryRun` supported; dependents refused unless `force=true`; rolls back on failure. |
 | `update_project`        | Update app/bases/blocks                                                    | Requires clean tree; `dryRun=true` returns a read-only plan; breaking changes need `allowBreaking`; conflicts roll back the whole run (`MERGE_CONFLICT`, `details.conflicts`), or pause it with `onConflict: "keep"`; exact targets via `to` / `release` + `strict`; `deleted` keep/restore; per-unit results in `units`; hook failures roll back or pause like conflicts. |
 | `continue_update`       | Finish an update paused by `onConflict: "keep"`                            | Refuses while conflict markers remain; advances checkpoints, runs skipped hooks; never commits.        |
 | `abort_update`          | Discard a paused update                                                    | Restores every scope to where the update started; `force=true` also drops commits made since.          |
@@ -119,7 +121,7 @@ Tool failures return `isError: true` with a sanitized payload:
 
 | Code                 | Meaning                                     | Recovery                                                                                                                                                     |
 | -------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `DIRTY_WORKING_TREE` | Target scope has uncommitted changes        | Use your host's checkpoint/commit workflow, then retry the same call. Never commit/reset yourself unless your environment explicitly requires and allows it. |
+| `DIRTY_WORKING_TREE` | Target scope has uncommitted changes        | Use your host's checkpoint/commit workflow, or retry `add_blocks`/`remove_blocks` with `allowDirty=true`. Never commit/reset yourself unless your environment explicitly requires and allows it. |
 | `NOT_FOUND`          | Block/app/scope does not exist              | Re-check names with `list_installed_blocks`, `list_available_blocks`, or `get_block`; fix the ref.                                                           |
 | `VALIDATION`         | Input failed schema or semantic checks      | Read `message`/`details`, correct the arguments, retry once.                                                                                                 |
 | `OUTSIDE_PROJECT`    | `cwd` escaped the configured workspace      | Omit `cwd` or pass a path inside the workspace; use `app` for apps.                                                                                          |

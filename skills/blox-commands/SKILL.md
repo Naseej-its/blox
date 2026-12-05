@@ -116,6 +116,7 @@ blox --help
 | `-h, --help`    | Print help for a subcommand.                                     |
 | `-d, --debug`   | Debug mode (affects rollback / error handling in some commands). |
 | `-m, --minimal` | Minimal mode (less spinner noise for interactive flows).         |
+| `--no-hooks`    | Run no lifecycle hook; report each as skipped with its command.  |
 
 ## Non-interactive commands and JSON
 
